@@ -75,7 +75,7 @@ button.main{background:var(--ink);border-color:var(--ink);color:var(--bg);font-w
 #lead{margin-left:35px;width:calc(100% - 36px)}
 .reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 32px;margin:20px 0 28px}
 .reads strong{display:block;font-size:clamp(32px,4.6vw,62px);font-stretch:116%;line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.reads .k{margin:0}
+.reads .k{margin:0;white-space:normal}
 
 /* examples */
 #examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(28px,4vw,56px);margin-top:22px}#examples svg{margin-top:8px}

@@ -5,6 +5,8 @@ It compares classical time series models with Chronos-3, a 2026 forecasting foun
 recordings (18 channels, 38 seizures) from 16 patients in the public CHB-MIT database. Results are presented
 as an interactive website.
 
+**[View the live site](https://siiiirine.github.io/eeg-forecasting-study/)**
+
 ## Findings
 
 - **Chronos-3-mini forecasts best, by a little.** Its error (CRPS) is 6.0% below guessing the recent average
@@ -21,7 +23,7 @@ as an interactive website.
   filter before downsampling, the best model becomes MA(3) and explains 64% of the variance instead of 11%.
   Part of that rise comes from the filter, which makes the signal smoother.
 
-## View the site
+## Run the site locally
 
     python -m http.server 8765 --directory site
 
