@@ -1,90 +1,116 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How predictable is a brain?</title>
-<meta name="description" content="A study of forecasting EEG one second ahead with ARMA and a 2026 foundation model, and what forecast error reveals about epileptic seizures, in 16 patients.">
+<title>EEG forecasting study</title>
+<meta name="description" content="A study of forecasting EEG one second ahead with classical models and Chronos-3, and what forecast error reveals about epileptic seizures, in 16 patients.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#findings">Skip to the findings</a>
 
-<header class="band field">
- <nav aria-label="Sections"><a href="#summary">Summary</a><a href="#read">Background</a><a href="#methods">Methods</a><a href="#forecast">Forecast results</a><a href="#seizure">Seizure results</a><a href="#version1">Earlier version</a><a href="#limits">Limits and sources</a></nav>
- <div class="hero-top"><h1>The next second of brain activity is almost unpredictable</h1>
- <p>This study compares classical time series models with Chronos-3, a forecasting model released in 2026, on 48 hours of EEG from 16 patients. It then asks whether forecast errors reveal seizures.</p></div>
- <div class="monitor">
-  <div class="controls wide"><button class="main" id="play">Play</button><span class="state" id="state" aria-live="off"></span>
-   <label>Recording <select id="rec"></select></label>
-   <label>Speed <select id="speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></label>
-   <input type="range" id="seek" step="0.5" aria-label="Position in the recording"></div>
-  <canvas id="traces" role="img" aria-label="Eighteen EEG channels scrolling in ten-second windows"></canvas>
-  <div><div id="headbox"></div><label class="controls">Colour by <select id="model"><option value="chronos">Chronos surprise</option><option value="arma">ARMA surprise</option><option value="local_ar">Local AR surprise</option><option value="amplitude">Amplitude</option></select></label>
-  <p class="note" style="margin-top:8px">Redder means further above that channel's usual level. Click a line to follow a channel. The three patients were picked by rule: the typical, clearest and hardest case for Chronos.</p></div>
-  <div class="wide"><h3>Surprise over time, averaged over the head</h3><canvas id="timeline" role="img" aria-label="Surprise of each model and signal amplitude over time, with the seizure shaded"></canvas>
-  <div class="key"><span><i style="--c:var(--chronos)"></i>Chronos surprise</span><span><i style="--c:var(--arma)"></i>ARMA surprise</span><span><i style="--c:var(--amplitude)"></i>Amplitude, no model (dashed)</span><span>Click the chart to jump</span></div></div>
+<header id="top">
+ <div class="wrap bar"><a class="brand" href="#top">EEG forecasting study</a>
+  <nav aria-label="Sections"><a href="#findings">Findings</a><a href="#reading">Reading an EEG</a><a href="#forecast">Forecasts</a><a href="#seizures">Seizures</a><a href="#methods">Methods</a><a href="#limits">Limits</a></nav></div>
+ <div class="wrap lead">
+  <div><h1>The next second of brain activity is almost unpredictable</h1>
+  <p class="intro">I tested classical time series models and Chronos-3, a forecasting model released in 2026, on 48 hours of EEG from 16 patients. Then I asked whether forecast errors reveal seizures.</p></div>
+  <div class="headside"><div id="headbox"></div>
+   <div class="headkey"><label for="model">Head colour shows</label><select id="model"><option value="chronos">Chronos surprise</option><option value="arma">ARMA surprise</option><option value="local_ar">Local AR surprise</option><option value="amplitude">Signal size</option></select>
+   <span class="ramp" aria-hidden="true"></span><span class="rampends"><span>usual</span><span>far above usual</span></span></div></div>
+ </div>
+ <canvas id="traces" role="img" aria-label="Eighteen EEG channels moving through time. The seizure is marked by a red field."></canvas>
+ <div class="wrap player">
+  <div class="controls"><button id="play" class="main">Play</button><span id="state"></span>
+   <div class="seg" id="rec" role="group" aria-label="Recording"></div>
+   <label class="speed">Speed <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="6">6×</option></select></label></div>
+  <div class="scrub"><canvas id="timeline" aria-hidden="true"></canvas><input type="range" id="seek" step="0.5" min="0" aria-label="Position in the recording"></div>
+  <p class="note"><b class="k chronos">Chronos surprise</b><b class="k arma">ARMA surprise</b><b class="k size">Signal size, no model</b> Surprise is how far the real signal lands from the forecast, compared with what is normal for that patient. Drag to move through the recording. The three patients were picked by rule: the typical, clearest and hardest case for Chronos.</p>
  </div>
 </header>
 
-<section class="band" id="summary"><h2>Summary</h2><dl>
- <dt>Question</dt><dd>Can a model predict the next second of EEG, and does its error rise when a seizure begins?</dd>
- <dt>Forecasting</dt><dd>Chronos-3-mini was the best forecaster in all 16 patients, but its error was only 6.0% below guessing the recent average, and 2.7% below a simple autoregressive model. Nearly all useful foresight is gone after a tenth of a second.</dd>
- <dt>Seizures</dt><dd>Forecast error caught 12 of 38 seizures when the alarm was tuned on other patients. So did line length, a simple measure that needs no forecast.</dd>
- <dt>Conclusion</dt><dd>A modern foundation model forecasts EEG slightly better than classical models. That gain did not make it better at finding seizures.</dd></dl></section>
-
-<section class="band field" id="read"><div class="two">
- <div><h2>Background</h2>
- <p>An EEG measures tiny voltages on the scalp. Each channel is the difference between two neighbouring electrodes, so FP1-F7 compares the left forehead with a point nearer the temple. Odd numbers are on the left, even numbers on the right, Z is the midline.</p>
- <p>In a seizure, large groups of neurons fire in step. The trace often becomes larger and more rhythmic, though not in every patient.</p>
- <p><b>Surprise</b> is how far the real signal lands from a model's forecast, compared with what is normal for that patient and channel.</p></div>
- <div><div class="controls"><label>Channel <select id="pick"></select></label><span id="area"></span></div>
- <canvas id="chan" role="img" aria-label="Five seconds of the chosen channel before and during the seizure"></canvas>
- <div id="headbox2" style="max-width:260px;margin-inline:auto"></div></div>
+<main>
+<section class="wrap" id="findings"><h2 class="sr">Findings</h2><div class="three">
+ <div><div class="pic" id="pic1"></div><p class="big">6.0%</p><h3>less error than guessing the recent average</h3><p>Chronos forecast best in all 16 patients. Against a simple autoregressive model, its lead was only 2.7%.</p></div>
+ <div><div class="pic" id="pic2"></div><p class="big">0.1 s</p><h3>is about how far the foresight lasts</h3><p>The first few hundredths of a second are the easiest. After a tenth of a second, almost nothing useful is left.</p></div>
+ <div><div class="pic" id="pic3"></div><p class="big">12 of 38</p><h3>seizures caught by Chronos surprise</h3><p>Line length, a simple measure with no forecast, also caught 12. A better forecaster was not a better detector.</p></div>
 </div></section>
 
-<section class="band" id="methods"><h2>Methods</h2><dl>
- <dt>Data</dt><dd>CHB-MIT Scalp EEG Database: children and young adults with epilepsy, recorded at 256 Hz.</dd>
- <dt>Selection</dt><dd>Every patient with one-hour files in the standard 18-channel layout, at least one without a seizure and two with. From each: the first seizure-free file and the first two seizure files. This gave 16 patients, 48 recordings and 38 seizures. One case was left out because it is a repeat of patient chb01.</dd>
- <dt>Preparation</dt><dd>Anti-alias filter and resampling to 64 Hz, then a causal 0.5 to 25 Hz band-pass filter, so no forecast can see the future.</dd>
- <dt>Forecasts</dt><dd>Each forecast sees 8 seconds of one channel and predicts the next second.</dd>
- <dt>Models</dt><dd>Chronos-3-mini, used without training on EEG. A local AR(16), refitted on every 8 seconds. ARMA and ARMA with GARCH, fitted once per patient and channel. Two naive references: the recent average and the last value.</dd>
- <dt>Forecast score</dt><dd>CRPS, which judges the guess and its stated uncertainty together, on signal at least 5 minutes from any seizure.</dd>
- <dt>Seizure test</dt><dd>Scores are compared with the patient's own seizure-free recording and averaged over channels and 16 seconds. The alarm threshold is set on 15 patients, allowing 0.5 false alarms per hour, and tested on the one left out. Alarms are counted with the SzCORE event rules.</dd>
- <dt>Uncertainty</dt><dd>95% intervals from resampling patients, not windows.</dd></dl></section>
+<section class="wrap" id="reading"><div class="split">
+ <div><h2>Reading an EEG</h2>
+ <p>An EEG measures tiny voltages on the scalp. Each line, called a channel, is the difference between two neighbouring electrodes. Odd numbers are on the left of the head, even numbers on the right, and Z marks the middle.</p>
+ <p>In a seizure, large groups of brain cells fire in step. The line often becomes larger and more rhythmic, though not in every patient.</p>
+ <div id="headbox2"></div></div>
+ <div><div class="controls"><label for="pick">Channel</label><select id="pick"></select><span id="area" class="soft"></span></div>
+ <div class="pair"><figure><figcaption>Before the seizure</figcaption><canvas id="chan0" role="img" aria-label="Five seconds of the chosen channel before the seizure"></canvas></figure>
+ <figure class="hotfield"><figcaption>During the seizure</figcaption><canvas id="chan1" role="img" aria-label="Five seconds of the chosen channel during the seizure"></canvas></figure></div>
+ <p class="note">Five seconds each, at the same scale. Select a line on either head to change the channel.</p></div>
+</div></section>
 
-<section class="band field" id="forecast"><div class="two">
- <div><h2>Chronos forecasts best in every patient, by a little</h2>
- <p class="big">6.0%</p><p>lower error than guessing the recent average (95% interval 5.0 to 7.0%). Against the local AR model the gain is 2.7% (2.0 to 3.3%), and it holds in all 16 patients.</p>
- <p>ARMA fitted once per patient makes a slightly better middle guess than the average, but scores worse overall because its fixed uncertainty does not follow the signal. GARCH fixes only part of that.</p>
- <div class="scroll"><table id="benchtable"></table></div></div>
- <div><h3>Gain over guessing the recent average, by patient</h3><svg id="skillstrip" role="img" aria-label="Dot plot of forecast gain for each patient. Chronos is ahead of the local AR model in all 16."></svg>
- <div class="key" style="margin-top:8px"><span><i style="--c:var(--chronos)"></i>Chronos</span><span><i style="--c:var(--local_ar)"></i>Local AR</span></div></div></div></section>
-
-<section class="band"><div class="two"><div><h2>Foresight fades in a tenth of a second</h2><p>At 16 milliseconds ahead, every model at least halves the error of guessing the recent average, and ARMA is the most accurate, cutting it by 70%. By 125 milliseconds Chronos has an 8% edge left and the classical models 4 to 5%. By half a second, no model is more than about 1% ahead.</p><p>Chronos leads overall because its edge lasts slightly longer, not because it sees far.</p></div>
- <div><h3>Error by how far ahead, compared with the recent average</h3><canvas id="fade" style="height:280px" role="img" aria-label="Error relative to the recent average rises steeply and nears 100 percent after about 125 milliseconds for all models"></canvas>
- <div class="key" style="margin-top:8px"><span><i style="--c:var(--chronos)"></i>Chronos</span><span><i style="--c:var(--local_ar)"></i>Local AR</span><span><i style="--c:var(--arma)"></i>ARMA</span><span>Bands show 95% intervals</span></div></div></div>
- <h3 style="margin-top:clamp(32px,5vw,56px)">Four example forecasts, drawn at random</h3><p class="note">After a few steps the forecasts flatten towards the average. The grey band is Chronos's 80% range.</p>
- <div id="examples"></div><div class="key" style="margin-top:8px"><span><i style="--c:var(--ink)"></i>Real signal</span><span><i style="--c:var(--chronos)"></i>Chronos</span><span><i style="--c:var(--arma)"></i>ARMA</span></div></section>
-
-<section class="band field" id="seizure">
- <h2>Better forecasts did not find more seizures</h2>
- <div class="two" style="margin-bottom:28px"><div><p>Tuned on other patients, every method caught about a third of the 38 seizures. The differences between Chronos, ARMA and line length are well within the uncertainty.</p>
- <p>Results split by patient. Chronos surprise caught at least one seizure in 7 patients and none in the other 9. All of its false alarms came from just three patients (chb01, chb02 and chb19).</p></div>
- <div><p>Surprise mostly follows signal size. Where seizures made the signal 2 to 4 times larger, alarms usually worked. Where the size barely changed, or shrank as in chb14, they failed.</p>
- <p>Relative to signal size, forecast error hardly moves during a seizure: up 1.1 points for Chronos (interval 0.0 to 2.3). As an alarm, that relative error is no better than chance (AUC 0.500).</p></div></div>
- <div class="two"><div class="scroll"><table id="detect"></table><p class="note" style="margin-top:12px">Relative error divides the model's error by the error of guessing the recent average. AUC measures how well a score separates seizure from non-seizure within a patient; 0.5 is chance.</p></div>
- <div><h3>AUC by patient</h3><svg id="aucstrip" role="img" aria-label="Dot plot of AUC for each patient, for line length and Chronos surprise"></svg>
- <div class="key" style="margin-top:8px"><span><i style="--c:var(--amplitude)"></i>Line length, no model</span><span><i style="--c:var(--chronos)"></i>Chronos surprise</span></div></div></div>
- <details><summary>Show all 38 seizures</summary><div class="scroll"><table id="ictal"></table></div><p class="note" style="margin-top:12px">Size compares the signal during the seizure with quiet signal in the same recording. Before and during are errors relative to guessing the recent average: 1.00 means the model adds nothing.</p></details>
+<section class="wrap" id="forecast">
+ <div class="intro2"><h2>Chronos wins in every patient, by a little</h2><p>Each row is a patient. Further right means a better forecast, measured as the gain over guessing the recent average. The blue dot is ahead in all 16 rows, but the distance is small.</p></div>
+ <svg id="skill" role="img" aria-label="Forecast gain for each patient. Chronos is ahead of the local autoregressive model in all 16."></svg>
+ <h3 class="gap">All six models</h3>
+ <div class="models" id="models"></div>
+ <p class="note">Average gain in CRPS, a score that judges the guess and its stated uncertainty together, with 95% intervals. ARMA makes a slightly better middle guess than the average, but its uncertainty stays fixed while the signal changes, so it scores worse overall. GARCH fixes only part of that.</p>
 </section>
 
-<section class="band" id="version1"><div class="two">
- <div><h2>What changed since the earlier version</h2><p>This study began as a course project that fitted ARMA(1, 2) to five minutes of one channel. It kept every 25th sample without a low-pass filter, so faster brain activity folded into the slow signal and looked like noise. This is called aliasing.</p>
- <p>The original result reproduces exactly. Filtering first changes the chosen model and the variance it explains. Part of that rise comes from the filter itself, because a smoother signal is easier to predict.</p>
- <div class="scroll"><table id="armatable"></table></div></div>
- <div><h3>Power by frequency after downsampling to 10.24 Hz</h3><canvas id="psd" style="height:300px" role="img" aria-label="Power spectrum with and without a filter. Without the filter, power is higher near 5 Hz."></canvas>
- <div class="key" style="margin-top:8px"><span><i style="--c:var(--arma)"></i>Version 1, no filter</span><span><i style="--c:var(--chronos)"></i>Filtered first</span></div></div>
+<section class="blue" id="fade"><div class="wrap">
+ <div class="intro2"><h2>Foresight fades in a tenth of a second</h2><p>The lines show how much of the error remains when a model looks further ahead. At the top, the model knows no more than the recent average does.</p></div>
+ <div class="ahead"><label for="lead">Looking ahead <output id="leadout" for="lead"></output></label><input type="range" id="lead" min="0" max="32" value="8"></div>
+ <div class="reads" id="reads"></div>
+ <svg id="horizon" role="img" aria-label="Remaining error rises steeply and nears 100 percent after about 125 milliseconds for all three models."></svg>
 </div></section>
 
-<footer class="band field" id="limits"><div class="two">
+<section class="wrap" id="examplesec">
+ <div class="intro2"><h2>What a forecast looks like</h2><p>Four windows drawn at random. After a few steps, both models flatten towards the average while the real signal carries on. The shaded band is where Chronos expects the signal to be 80% of the time.</p></div>
+ <p class="note"><b class="k ink">Real signal</b><b class="k chronos">Chronos</b><b class="k arma">ARMA</b></p>
+ <div id="examples"></div>
+</section>
+
+<section class="red" id="seizures"><div class="wrap">
+ <div class="intro2"><h2>Five methods failed on the same eight patients</h2><p>Each dot is a seizure; a filled dot was caught. Alarms were tuned on the other 15 patients. The eight patients in the darker area had 21 of the 38 seizures, and none of the five methods caught one.</p></div>
+ <div id="matrix"></div>
+ <p class="note">Columns are patients, by their number in the database. Three further scores, based on relative error, caught two seizures at most and are in the table below.</p>
+</div></section>
+
+<section class="wrap" id="why"><div class="split wide-r">
+ <div><h2>Surprise mostly measures size</h2>
+ <p>Seizures often make the signal bigger, and a bigger signal makes every forecast miss by more. Where the signal grew two to four times, alarms usually worked. Where it barely changed, or shrank as in chb14, they failed.</p>
+ <p>Once size is divided out, Chronos's error hardly moves: up 1.1 points on average (95% interval 0.0 to 2.3). As an alarm, that relative error is no better than chance.</p></div>
+ <div><h3>All 38 seizures: how much the signal grew, and how much the relative error changed</h3><svg id="scatter" role="img" aria-label="Scatter of 38 seizures. Signal size changes from half to 4.2 times, while relative error stays within minus 6 to plus 9 points."></svg></div>
+ </div>
+ <div class="gap2"><h3>How well each score separates seizure from non-seizure, by patient</h3>
+ <p class="note"><b class="k dot size">Line length, no model</b><b class="k dot chronos">Chronos surprise</b> 0.5 is chance and 1 is perfect (AUC). On average line length scored 0.835 and Chronos 0.806, a gap within the uncertainty. In chb14 the signal shrank during seizures, so both fall far below chance.</p>
+ <svg id="auc" role="img" aria-label="AUC for each patient, for line length and Chronos surprise"></svg></div>
+ <details><summary>Table of all eight scores</summary><div class="scroll"><table id="detect"></table></div><p class="note">Relative error divides a model's error by the error of guessing the recent average.</p></details>
+ <details><summary>Table of all 38 seizures</summary><div class="scroll"><table id="ictal"></table></div><p class="note">Size compares the seizure with quiet signal in the same recording. Before and during are errors relative to guessing the recent average: 1.00 means the model adds nothing.</p></details>
+</section>
+
+<section class="wrap" id="methods"><h2>How the study was done</h2>
+ <div class="window" role="img" aria-label="Each forecast sees 8 seconds and predicts the next 1 second"><div>8 seconds seen by the model</div><div>1 s forecast</div></div>
+ <dl>
+ <div><dt>Data</dt><dd>CHB-MIT Scalp EEG Database: mostly children with epilepsy, recorded at 256 Hz. 16 patients, 48 one-hour recordings, 38 seizures.</dd></div>
+ <div><dt>Selection</dt><dd>Every patient with one-hour files in the standard 18-channel layout, at least one without a seizure and two with. From each: the first seizure-free file and the first two seizure files. One case was left out because it repeats patient chb01.</dd></div>
+ <div><dt>Preparation</dt><dd>Anti-alias filter and resampling to 64 Hz, then a causal 0.5 to 25 Hz band-pass filter, so no forecast can see the future.</dd></div>
+ <div><dt>Models</dt><dd>Chronos-3-mini, used as released, with no further training. A local AR(16), refitted on every 8 seconds. ARMA and ARMA with GARCH, fitted once per patient and channel. Two naive references: the recent average and the last value.</dd></div>
+ <div><dt>Forecast score</dt><dd>CRPS on signal at least 5 minutes from any seizure and outside the half hour used for fitting.</dd></div>
+ <div><dt>Seizure test</dt><dd>Scores are compared with the patient's own seizure-free recording and averaged over channels and 16 seconds. The threshold allows 0.5 false alarms per hour on 15 patients and is tested on the one left out. Alarms follow the SzCORE event rules.</dd></div>
+ <div><dt>Uncertainty</dt><dd>95% intervals from resampling patients, not windows.</dd></div>
+ </dl>
+</section>
+
+<section class="wrap" id="version1">
+ <div class="intro2"><h2>The mistake that started it</h2><p>This began as a course project that kept every 25th sample of one channel, without filtering first. At 10.24 samples a second, waves faster than 5.12 Hz turn into slow waves that were never there. This is called aliasing.</p></div>
+ <div class="ahead"><label for="hz">Real wave <output id="hzout" for="hz"></output></label><input type="range" id="hz" min="1" max="20" step="0.5" value="9.5"></div>
+ <svg id="alias" role="img" aria-label="A drawn wave, the samples kept, and the false slower wave those samples suggest"></svg>
+ <p class="note"><b class="k soft">Real wave</b><b class="k arma">What the kept samples show</b> This wave is drawn for illustration. It is not patient data.</p>
+ <div class="split gap2"><div><h3>What filtering first changed</h3><div class="change" id="change"></div><p class="note">Five minutes of channel FP1-F7. The original result reproduces exactly. Part of the rise comes from the filter itself, because a smoother signal is easier to predict.</p></div>
+ <div><h3>Signal power by frequency, after downsampling</h3><svg id="psd" role="img" aria-label="Power spectrum with and without a filter. Without the filter, power is higher near 5 Hz."></svg></div></div>
+</section>
+</main>
+
+<footer class="blue" id="limits"><div class="wrap split">
  <div><h2>Limits</h2><ul><li><b>This is not a medical device.</b> It looks for seizures that have started and does not predict them.</li><li>All 16 patients come from one hospital and most are children. Adults may differ.</li><li>Patients recorded in other layouts or file lengths were not included.</li><li>With 38 seizures, small differences between methods cannot be ruled out.</li><li>The alarms are deliberately simple. A detector trained on seizures would do better.</li><li>Chronos ran one channel at a time with its optional accuracy extras off. In a small test they improved error by under 0.5%.</li><li>An earlier run on patient chb01 alone caught 7 of 7 seizures. That did not hold in other patients.</li></ul></div>
- <div><h2>Sources</h2><ul><li><a href="https://physionet.org/content/chbmit/1.0.0/">CHB-MIT Scalp EEG Database</a>, PhysioNet, Open Data Commons Attribution License</li><li><a href="https://huggingface.co/amazon/chronos-3-mini">Chronos-3-mini</a>, Amazon, Apache 2.0</li><li><a href="https://arxiv.org/abs/2505.18191">SzCORE challenge</a>: 28 seizure detectors on unseen patients, best F1 score 32%</li><li><a href="https://zenodo.org/records/25218965">Zero-shot EEG forecasting preprint</a> (2026): better forecasts did not give better seizure warnings</li></ul></div>
+ <div><h2>Sources</h2><ul><li><a href="https://physionet.org/content/chbmit/1.0.0/">CHB-MIT Scalp EEG Database</a>, PhysioNet, Open Data Commons Attribution License</li><li><a href="https://huggingface.co/amazon/chronos-3-mini">Chronos-3-mini</a>, Amazon, Apache 2.0</li><li><a href="https://arxiv.org/abs/2505.18191">SzCORE challenge</a>: 28 seizure detectors on unseen patients, best F1 score 32%</li><li><a href="https://zenodo.org/records/25218965">Zero-shot EEG forecasting preprint</a> (2026): better forecasts did not give better seizure warnings</li><li><a href="https://github.com/siiiirine/eeg-forecasting-study">Code and full results</a> on GitHub</li></ul></div>
 </div></footer>
+<div id="tip" role="status" hidden></div>
 <script src="data.js"></script><script src="app.js"></script></body></html>
