@@ -1,0 +1,7 @@
+chronos-forecasting==3.0.0
+torch==2.11.0
+pandas[pyarrow]
+mne==1.13.2
+statsmodels==0.15.0
+arch==9.0.0
+scipy
